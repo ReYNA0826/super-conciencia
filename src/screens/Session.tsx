@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useLang } from '../i18n/LanguageContext';
 import type { StringKey } from '../i18n/strings';
 import {
-  FREE_PRESET, getSession, isPremiumAudio, premiumAudioUrls, resumeFor, sessionAudioUrls, sessionMinutes, sessionSilences, sessionVoiceSeconds, versionOf,
+  FREE_PRESET, getSession, isPremiumAudio, premiumAudioUrls, resumeFor, sessionAudioUrls, sessionMinutes, sessionMusic, sessionSilences, sessionVoiceSeconds, versionOf,
 } from '../data/sessions';
 import { hasTier, showPlans, useTier } from '../lib/billing';
 import { createSessionPlayer, type PlayerSnapshot, type SessionPlayer } from '../lib/sessionPlayer';
@@ -12,7 +12,7 @@ import {
 } from '../lib/sessionStore';
 import {
   MUSICS, MUSIC_LABEL, VOICES, loadSanctuaryPrefs, saveSanctuaryPrefs,
-  type SanctuaryPrefs, type VoiceChoice,
+  type MusicChoice, type SanctuaryPrefs, type VoiceChoice,
 } from '../lib/prefs';
 import { pauseAmbient, resumeAmbient, setAmbientVolume, startAmbient, stopAmbient } from '../lib/ambient';
 import { setSanctuaryState } from '../lib/sceneBridge';
@@ -66,7 +66,12 @@ export default function Session({ sessionId, onClose, onComplete }: Props) {
   // también en los niveles 1–4.
   const free = !hasTier(useTier(), 'plus');
   const voice = free ? FREE_PRESET.voice : prefs.voice;
-  const music = free ? FREE_PRESET.music : prefs.music;
+  // Cada nivel abre con su propia música. Con suscripción se puede cambiar para esta sesión; las
+  // sesiones que no son de un nivel (biblioteca de Gurú) siguen usando la preferida.
+  const [musicPick, setMusicPick] = useState<MusicChoice | null>(null);
+  const music = free
+    ? sessionMusic(session)
+    : musicPick ?? (session?.level !== undefined ? sessionMusic(session) : prefs.music);
   const guide = free ? FREE_PRESET.guide : player.guide;
   const version = versionOf(lang, voice);
   // Audios Premium: se piden por adelantado las direcciones firmadas del bucket privado, para
@@ -281,7 +286,7 @@ export default function Session({ sessionId, onClose, onComplete }: Props) {
           </Row>
           <Row label={t('music')}>
             {MUSICS.map((m) => (
-              <Chip key={m} on={prefs.music === m} onClick={() => updatePrefs({ music: m })}>{t(MUSIC_LABEL[m])}</Chip>
+              <Chip key={m} on={music === m} onClick={() => { setMusicPick(m); updatePrefs({ music: m }); }}>{t(MUSIC_LABEL[m])}</Chip>
             ))}
           </Row>
           </>)}

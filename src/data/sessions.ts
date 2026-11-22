@@ -226,6 +226,25 @@ export const FREE_PRESET: { voice: VoiceChoice; music: MusicChoice; guide: Guide
   guide: 'balanced',
 };
 
+/**
+ * Música de fondo propia de cada nivel (decisión de Reyna, 22-nov): antes todos sonaban con
+ * «Santuario del Éter». En el plan gratis es fija; con suscripción es la que viene marcada y la
+ * persona puede cambiarla antes de empezar. Para cambiar la de un nivel, solo se toca esta tabla.
+ */
+export const LEVEL_MUSIC: Record<number, MusicChoice> = {
+  1: 'forest-dawn',       // Forest Dawn Stillness
+  2: 'mar',               // La Calma · Mar en reposo
+  3: 'open-horizon',      // Open Horizon
+  4: 'refugio',           // Éter · Mi refugio interior
+  5: 'stillness-within',  // Stillness Within
+  6: 'sea-tides',         // Sea Tides at 432
+};
+
+/** Música con la que abre una sesión si la persona no elige otra. */
+export function sessionMusic(session: RecordedSession | undefined): MusicChoice {
+  return (session?.level !== undefined ? LEVEL_MUSIC[session.level] : undefined) ?? FREE_PRESET.music;
+}
+
 export function isFreeSession(session: RecordedSession | undefined): boolean {
   return session?.level !== undefined && session.level <= FREE_LEVELS_MAX;
 }
