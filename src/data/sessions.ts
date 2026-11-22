@@ -14,7 +14,7 @@
 import { supabase } from '../lib/supabase';
 import type { Lang } from '../i18n/strings';
 import type { MusicChoice, VoiceChoice } from '../lib/prefs';
-import { GUIDE_FACTOR, type GuideMode } from '../lib/sessionStore';
+import { GUIDE_FACTOR, clearResume, loadLatestResume, loadResume, type GuideMode, type ResumePoint } from '../lib/sessionStore';
 import { MEDITATIONS } from './meditations';
 import { SESSION_DURATIONS } from './sessionDurations';
 
@@ -232,6 +232,36 @@ export function isFreeSession(session: RecordedSession | undefined): boolean {
 
 export function getSession(id: string): RecordedSession | undefined {
   return SESSIONS.find((s) => s.id === id);
+}
+
+/**
+ * Un punto guardado solo sirve para «Continuar» si queda práctica por delante. Los que caen en el
+ * bloque de cierre (o en una sesión que ya no existe) se descartan: continuar ahí era escuchar
+ * solo la despedida, o nada.
+ */
+function usableResume(point: ResumePoint | null): ResumePoint | null {
+  if (!point) return null;
+  const session = getSession(point.sessionId);
+  if (session && point.index >= 0 && point.index < session.blocks.length - 1) return point;
+  clearResume(point.sessionId);
+  return null;
+}
+
+/** Dónde quedó una sesión interrumpida, si vale la pena continuarla. */
+export function resumeFor(sessionId: string): ResumePoint | null {
+  return usableResume(loadResume(sessionId));
+}
+
+/** La sesión interrumpida más reciente que vale la pena continuar. */
+export function latestResume(): ResumePoint | null {
+  // Si la más reciente no sirve se borra y se mira la siguiente.
+  for (let i = 0; i < 20; i++) {
+    const point = loadLatestResume();
+    if (!point) return null;
+    const ok = usableResume(point);
+    if (ok) return ok;
+  }
+  return null;
 }
 
 /** La meditación grabada de un nivel del recorrido, si ya existe. */

@@ -2,12 +2,12 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useLang } from '../i18n/LanguageContext';
 import type { StringKey } from '../i18n/strings';
 import {
-  FREE_PRESET, getSession, isPremiumAudio, premiumAudioUrls, sessionAudioUrls, sessionMinutes, sessionSilences, sessionVoiceSeconds, versionOf,
+  FREE_PRESET, getSession, isPremiumAudio, premiumAudioUrls, resumeFor, sessionAudioUrls, sessionMinutes, sessionSilences, sessionVoiceSeconds, versionOf,
 } from '../data/sessions';
 import { hasTier, showPlans, useTier } from '../lib/billing';
 import { createSessionPlayer, type PlayerSnapshot, type SessionPlayer } from '../lib/sessionPlayer';
 import {
-  GUIDES, clearResume, loadFavorites, loadPlayerPrefs, loadResume, savePlayerPrefs, saveResume, toggleFavorite,
+  GUIDES, clearResume, loadFavorites, loadPlayerPrefs, savePlayerPrefs, saveResume, toggleFavorite,
   type GuideMode, type PlayerPrefs,
 } from '../lib/sessionStore';
 import {
@@ -55,7 +55,7 @@ export default function Session({ sessionId, onClose, onComplete }: Props) {
   const [favorites, setFavorites] = useState<string[]>(loadFavorites);
   const [snap, setSnap] = useState<PlayerSnapshot | null>(null);
   const [endedEarly, setEndedEarly] = useState(false);
-  const [resume] = useState(() => loadResume(sessionId));
+  const [resume] = useState(() => resumeFor(sessionId));
 
   const engine = useRef<SessionPlayer | null>(null);
   const early = useRef(false);
@@ -120,6 +120,9 @@ export default function Session({ sessionId, onClose, onComplete }: Props) {
 
   const remember = (s: PlayerSnapshot) => {
     if (!session || s.phase === 'done') return;
+    // Tras «Terminar y regresar», o ya en el cierre, no queda nada que continuar: sin esto, la
+    // próxima vez «Continuar» llevaba directo a la despedida y casi no se oía nada.
+    if (early.current || s.index >= session.blocks.length - 1) { clearResume(sessionId); return; }
     saveResume({
       sessionId, version, guide, index: s.index, offset: s.offset, position: s.position, savedAt: Date.now(),
     });
@@ -180,7 +183,7 @@ export default function Session({ sessionId, onClose, onComplete }: Props) {
 
   const leave = () => {
     const s = engine.current?.snapshot();
-    if (s && s.phase !== 'done' && !early.current) remember(s);
+    if (s && s.phase !== 'done') remember(s);
     onClose();
   };
 
@@ -285,7 +288,7 @@ export default function Session({ sessionId, onClose, onComplete }: Props) {
 
           {resume ? (
             <div style={stack}>
-              <button className="sc-btn" disabled={audioWaiting} onClick={() => begin({ index: resume.index, offset: resume.offset })}>
+              <button className="sc-btn" disabled={audioWaiting} onClick={() => begin({ index: resume.index, offset: 0 })}>
                 {t('resumeAt').replace('{m}', String(Math.max(1, Math.round(resume.position / 60))))}
               </button>
               <button style={quiet} disabled={audioWaiting} onClick={() => { clearResume(sessionId); begin(); }}>{t('startOver')}</button>

@@ -85,6 +85,15 @@ function ensure(): boolean {
   } catch { /* no disponible en este sistema */ }
   ctx = context;
   master = out;
+  // iPhone silencia la salida tras una llamada o al salir y volver a la app: se reactiva sola.
+  const wake = () => {
+    if (!audible) return;
+    if (context.state !== 'running') void context.resume().catch(() => undefined);
+    const cur = decks[active];
+    if (cur && cur.el.paused && !cur.el.ended && cur.el.src) void cur.el.play().catch(() => undefined);
+  };
+  context.addEventListener('statechange', wake);
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') wake(); });
   return true;
 }
 

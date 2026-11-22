@@ -96,6 +96,7 @@ export function createSessionPlayer(opts: PlayerOptions): SessionPlayer {
   let clockFrom = 0;      // Date.now() en que se reanudó el reloj
   let timed = false;      // el tramo actual avanza por reloj
   let ticker: number | null = null;
+  let seekPending = false; // la voz espera a cargar para colocarse en su punto: aún no se toca
 
   const clock = () => clockBase + (playing && timed ? (Date.now() - clockFrom) / 1000 : 0);
   const startClock = (from: number) => { clockBase = from; clockFrom = Date.now(); timed = true; };
@@ -144,6 +145,7 @@ export function createSessionPlayer(opts: PlayerOptions): SessionPlayer {
     index = i;
     voiceMissing = false;
     timed = false;
+    seekPending = false;
     if (offset >= durations[i]) {
       el.pause();
       beginSilence(Math.min(offset - durations[i], silences[i]));
@@ -151,11 +153,12 @@ export function createSessionPlayer(opts: PlayerOptions): SessionPlayer {
     }
     phase = 'voice';
     const begin = () => {
+      seekPending = false;
       try { el.currentTime = offset; } catch { /* aún sin datos: empieza desde el inicio */ }
       if (playing) void el.play().catch(() => undefined);
     };
     el.src = urls[i];
-    if (offset > 0) el.addEventListener('loadedmetadata', begin, { once: true });
+    if (offset > 0) { seekPending = true; el.addEventListener('loadedmetadata', begin, { once: true }); }
     else if (playing) void el.play().catch(() => undefined);
     emit();
   }
@@ -169,8 +172,21 @@ export function createSessionPlayer(opts: PlayerOptions): SessionPlayer {
     emit();
   });
 
+  /**
+   * iPhone deja el audio mudo tras una llamada, Siri o salir y volver a la app, mientras la
+   * sesión sigue avanzando. Esto lo despierta: reactiva la salida y, si la voz quedó detenida
+   * sin haber terminado, la retoma.
+   */
+  const wake = () => {
+    if (destroyed || !playing) return;
+    if (ctx && ctx.state !== 'running') void ctx.resume().catch(() => undefined);
+    if (phase === 'voice' && !voiceMissing && !seekPending && el.paused && !el.ended && el.src) void el.play().catch(() => undefined);
+  };
+  ctx?.addEventListener('statechange', wake);
+
   const tick = () => {
     if (destroyed || !playing) return;
+    wake();
     if (phase === 'silence' && clock() >= silences[index]) { nextBlock(); return; }
     if (phase === 'voice' && voiceMissing && clock() >= durations[index]) { beginSilence(0); return; }
     emit();
@@ -182,7 +198,7 @@ export function createSessionPlayer(opts: PlayerOptions): SessionPlayer {
     if (ticker !== null) { window.clearInterval(ticker); ticker = null; }
   }
   // Al volver a la app, ponerse al día de inmediato en vez de esperar al siguiente pulso.
-  const onVisible = () => { if (document.visibilityState === 'visible') tick(); };
+  const onVisible = () => { if (document.visibilityState === 'visible') { wake(); tick(); } };
   document.addEventListener('visibilitychange', onVisible);
 
   const play = () => {
@@ -246,6 +262,7 @@ export function createSessionPlayer(opts: PlayerOptions): SessionPlayer {
     destroyed = true;
     stopTicker();
     document.removeEventListener('visibilitychange', onVisible);
+    ctx?.removeEventListener('statechange', wake);
     el.pause();
     el.removeAttribute('src');
     el.load();

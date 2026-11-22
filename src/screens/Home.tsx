@@ -1,9 +1,9 @@
 import { useLang } from '../i18n/LanguageContext';
 import { LEVELS } from '../data/levels';
 import { MEDITATIONS } from '../data/meditations';
-import { FREE_PRESET, getSession, isFreeSession, recordedSessionsAvailable, sessionForLevel, sessionMinutes, versionOf, type RecordedSession } from '../data/sessions';
+import { FREE_PRESET, getSession, isFreeSession, latestResume, recordedSessionsAvailable, resumeFor, sessionForLevel, sessionMinutes, versionOf, type RecordedSession } from '../data/sessions';
 import { loadSanctuaryPrefs } from '../lib/prefs';
-import { loadFavorites, loadLatestResume, loadPlayerPrefs, loadResume } from '../lib/sessionStore';
+import { loadFavorites, loadPlayerPrefs } from '../lib/sessionStore';
 
 type Props = {
   completed: number[];
@@ -33,10 +33,10 @@ export default function Home({ completed, unlocked, onOpenLevel, onOpenSession, 
       : sessionMinutes(recorded, versionOf(lang, loadSanctuaryPrefs().voice), loadPlayerPrefs().guide))
     : Math.max(1, Math.round(phases.reduce((sum, p) => sum + p.seconds, 0) / 60));
   const voiced = Boolean(recorded);
-  const halfway = recorded ? loadResume(recorded.id) : null;
+  const halfway = recorded ? resumeFor(recorded.id) : null;
 
   // Una sesión que quedó a medias y no es la de la tarjeta (un nivel repetido, una de Gurú).
-  const latest = recordedSessionsAvailable ? loadLatestResume() : null;
+  const latest = recordedSessionsAvailable ? latestResume() : null;
   const pending = latest && latest.sessionId !== recorded?.id ? getSession(latest.sessionId) : undefined;
   const favorites = recordedSessionsAvailable
     ? loadFavorites().map(getSession).filter((s): s is RecordedSession => Boolean(s))
