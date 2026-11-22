@@ -20,7 +20,9 @@ import type { MusicChoice } from './prefs';
  */
 // 14-nov: reemplazadas por la música propia de El Mapa de Tu Bienestar (creada por Reyna).
 // Originales en store-assets/audio-originales/v3; niveladas a −24 dB con scripts/preparar-musica.py.
-const track = (key: string) => ({ url: `/audio/${key}.m4a`, gain: 1 });
+// 22-nov: la música se oía muy baja (Reyna). Se sube unos 3 dB para todos; no más, porque el pico
+// más alto de las pistas está a −3,3 dB y por encima de eso distorsionaría.
+const track = (key: string) => ({ url: `/audio/${key}.m4a`, gain: 1.4 });
 const TRACKS: Record<MusicChoice, { url: string; gain: number } | null> = {
   santuario: track('santuario'),
   refugio: track('refugio'),

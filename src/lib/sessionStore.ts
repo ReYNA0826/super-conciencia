@@ -17,7 +17,8 @@ export type PlayerPrefs = { voiceVolume: number; musicVolume: number; guide: Gui
 const PREFS_KEY = 'sc-player-prefs';
 const RESUME_KEY = 'sc-session-resume';
 const FAV_KEY = 'sc-favorites';
-const DEFAULTS: PlayerPrefs = { voiceVolume: 1, musicVolume: 0.6, guide: 'balanced' };
+// 22-nov: la música empieza al 85 % (antes 60 %); la persona la sube o baja en el reproductor.
+const DEFAULTS: PlayerPrefs = { voiceVolume: 1, musicVolume: 0.85, guide: 'balanced' };
 
 /** Una sesión interrumpida se ofrece para continuar durante tres días. */
 const RESUME_TTL = 3 * 24 * 60 * 60 * 1000;
