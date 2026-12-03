@@ -75,8 +75,9 @@ type Pass = { token: string; sessionId: string; seconds: number };
 
 /**
  * Pide al servidor un pase para conversar (función `guru-session`): comprueba el plan y los
- * minutos del mes. Devuelve null si el servidor aún no tiene esa puerta activada, y entonces se
- * conecta directo como antes. Lanza GuruLimitError si ya no quedan minutos.
+ * minutos del mes. Devuelve null si no se pudo obtener (sin conexión, sin sesión o sin plan).
+ * Lanza GuruLimitError si ya no quedan minutos. El agente exige autenticación, así que sin pase
+ * no hay conversación: ya no existe la conexión directa de respaldo.
  */
 async function requestPass(): Promise<Pass | null> {
   if (!supabase) return null;
@@ -84,11 +85,12 @@ async function requestPass(): Promise<Pass | null> {
   if (!error && data?.token) return { token: data.token, sessionId: data.session_id, seconds: data.remaining_seconds };
   const body = await (error as { context?: Response } | null)?.context?.json?.().catch(() => null);
   if (body?.error === 'no_minutes') throw new GuruLimitError();
-  return null; // no configurado, sin plan en el servidor todavía o sin conexión: vía directa
+  return null; // sin conexión, sin sesión o sin plan en el servidor
 }
 
 export async function startGuru(
   voice: VoiceChoice,
+  lang: 'es' | 'en',
   onStatus: (status: GuruStatus) => void,
 ): Promise<GuruSession> {
   if (!AGENT_ID) throw new Error('guru-not-configured');
@@ -100,20 +102,26 @@ export async function startGuru(
     throw e;
   }
   const pass = await requestPass();
+  if (!pass) {
+    const err = new Error('guru-no-pass');
+    reportGuruError('session_pass', err);
+    throw err;
+  }
   const voiceId = VOICE_IDS[voice];
   let timer: number | undefined;
   const closeOnServer = () => {
     window.clearTimeout(timer);
-    if (pass && supabase) void supabase.functions.invoke('guru-session', { body: { action: 'end', session_id: pass.sessionId } }).catch(() => undefined);
+    if (supabase) void supabase.functions.invoke('guru-session', { body: { action: 'end', session_id: pass.sessionId } }).catch(() => undefined);
   };
   let conversation: Awaited<ReturnType<typeof import('@elevenlabs/client').Conversation.startSession>>;
   try {
     // El SDK pesa: se carga solo cuando el usuario decide conversar.
     const { Conversation } = await import('@elevenlabs/client');
     conversation = await Conversation.startSession({
-      ...(pass ? { conversationToken: pass.token } : { agentId: AGENT_ID }),
+      conversationToken: pass.token,
       connectionType: 'webrtc',
-      ...(voiceId ? { overrides: { tts: { voiceId } } } : {}),
+      // Gurú responde en el idioma de la app; la voz es la que la persona eligió en el Perfil.
+      overrides: { agent: { language: lang }, ...(voiceId ? { tts: { voiceId } } : {}) },
       onModeChange: ({ mode }) => onStatus(mode === 'speaking' ? 'speaking' : 'listening'),
       onDisconnect: () => { closeOnServer(); onStatus('ended'); },
       onError: (message: string, context?: unknown) => { reportGuruError('during_session', `${message} ${describeError(context)}`); onStatus('error'); },
@@ -124,6 +132,6 @@ export async function startGuru(
     throw e;
   }
   // Al agotarse los minutos del mes, la conversación termina sola.
-  if (pass) timer = window.setTimeout(() => { void conversation.endSession(); }, pass.seconds * 1000);
+  timer = window.setTimeout(() => { void conversation.endSession(); }, pass.seconds * 1000);
   return { end: () => conversation.endSession() };
 }

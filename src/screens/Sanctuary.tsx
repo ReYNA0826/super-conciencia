@@ -202,7 +202,7 @@ export default function Sanctuary({ userId, onBack, onComplete, onOpenSession }:
     const run = ++guruRun.current;
     setStep('guru');
     try {
-      const session = await startGuru(prefs.voice, (status) => {
+      const session = await startGuru(prefs.voice, lang, (status) => {
         if (guruRun.current !== run) return;
         if (status === 'ended') { guru.current = null; setStep('closing'); return; }
         setGuruStatus(status);

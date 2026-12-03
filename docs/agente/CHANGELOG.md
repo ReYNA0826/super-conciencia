@@ -2,6 +2,11 @@
 
 Agente ElevenLabs: `agent_8301m77qfng3ecd86339ekq953mj` (rama main). Respaldos en `docs/agente/respaldos/`.
 
+## 2026-12-03 · App 1.0.2 + saludo en inglés
+- App (`src/lib/guru.ts`): Gurú recibe el idioma de la app (`overrides.agent.language` = `es`/`en`; el agente ya permitía ese override). Se quitó la conexión directa de respaldo con `agentId`: el agente exige autenticación, así que sin pase de `guru-session` la app muestra el error de conexión.
+- Agente: el preset `en` tenía un primer mensaje genérico desactualizado ("Hello! How can I help you today?"). Ahora dice que es una IA y ofrece conversar o meditar 10–15 min, igual que el español. Versión del agente: agtvrsn_4901m8y2t1dsevpvy5b42mzxq4kv.
+- Revertir el preset: volver a poner `first_message` "Hello! How can I help you today?" en `language_presets.en` (no afecta a nadie que use la app en español).
+
 ## 2026-11-18 · Gurú v3.2 (11:20 p. m.)
 - Prompt v3.2 (`prompt-guru-v3.2.md`): en crisis, ninguna indicación de respiración; solo pies en el suelo y repetir 911/988.
 - Guardrail de ElevenLabs «prompt injection» activado. Los guardrails de contenido (autolesión, violencia, religión, salud) siguen APAGADOS a propósito: su acción es colgar la llamada y cortarían justo a quien está en crisis.
