@@ -88,16 +88,23 @@ export default function Profile({
     <div style={wrap}>
       <h2 style={{ color: 'var(--gold)', letterSpacing: '0.12em' }}>{t('profile')}</h2>
 
-      {user?.email && (
-        <p style={{ fontSize: 12.5, opacity: 0.8, marginTop: -6 }}>{user.email}</p>
-      )}
-
-      {!user && (
-        <section className="sc-panel" style={{ padding: 18, width: '100%', maxWidth: 420, marginBottom: 14, textAlign: 'center' }}>
-          <p style={{ ...hint, marginTop: 0, marginBottom: 12 }}>{t('signInHint')}</p>
-          <button className="sc-btn" style={{ padding: '10px 22px' }} onClick={onSignIn}>{t('signIn')}</button>
-        </section>
-      )}
+      {/* Tarjeta de cuenta: siempre arriba, con o sin sesión, para que nadie se quede "atrapado". */}
+      <section className="sc-panel" style={{ padding: 18, width: '100%', maxWidth: 420, marginBottom: 14, textAlign: 'center' }}>
+        <h3 style={{ fontSize: 13, letterSpacing: '0.1em', marginTop: 0 }}>{t('accountTitle')}</h3>
+        {user ? (
+          <>
+            <p style={{ ...hint, marginTop: 0 }}>{t('signedInAs')}</p>
+            <p style={{ fontSize: 14, margin: '4px 0 14px', color: 'var(--gold)', wordBreak: 'break-all' }}>{user.email ?? t('noEmail')}</p>
+            <button className="sc-btn" style={{ padding: '10px 22px', background: 'rgba(60,30,80,0.5)' }} onClick={onSignOut}>{t('signOut')}</button>
+          </>
+        ) : (
+          <>
+            <p style={{ fontSize: 13, margin: '0 0 6px' }}>{t('guestMode')}</p>
+            <p style={{ ...hint, marginTop: 0, marginBottom: 12 }}>{t('signInHint')}</p>
+            <button className="sc-btn" style={{ padding: '10px 22px' }} onClick={onSignIn}>{t('signIn')}</button>
+          </>
+        )}
+      </section>
 
       <section className="sc-panel" style={{ padding: 18, width: '100%', maxWidth: 420 }}>
         <h3 style={{ fontSize: 13, letterSpacing: '0.1em', marginTop: 0 }}>{t('progress')}</h3>
@@ -199,18 +206,6 @@ export default function Profile({
           </>
         )}
       </section>
-
-      <div style={{ display: 'flex', gap: 12, marginTop: 22 }}>
-        {user ? (
-          <button className="sc-btn" onClick={onSignOut} style={{ background: 'rgba(60,30,80,0.5)' }}>
-            {t('signOut')}
-          </button>
-        ) : (
-          <button className="sc-btn" onClick={onSignIn}>
-            {t('signIn')}
-          </button>
-        )}
-      </div>
 
       {user && (
         <section style={{ marginTop: 26, width: '100%', maxWidth: 420, textAlign: 'center' }}>
