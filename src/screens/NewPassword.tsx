@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useLang } from '../i18n/LanguageContext';
 import { updatePassword } from '../lib/auth';
+import PasswordInput from '../components/PasswordInput';
 
 /**
  * Contraseña nueva. Se llega aquí desde el enlace de "restablecer contraseña" del correo,
@@ -33,8 +34,7 @@ export default function NewPassword({ onDone }: { onDone: () => void }) {
           {t('newPasswordTitle')}
         </h1>
         <form onSubmit={submit} style={{ width: '100%', maxWidth: 340, display: 'flex', flexDirection: 'column', gap: 10, marginTop: 16 }}>
-          <input
-            type="password"
+          <PasswordInput
             autoComplete="new-password"
             placeholder={t('newPassword')}
             value={password}
@@ -43,8 +43,7 @@ export default function NewPassword({ onDone }: { onDone: () => void }) {
             minLength={6}
             style={input}
           />
-          <input
-            type="password"
+          <PasswordInput
             autoComplete="new-password"
             placeholder={t('repeatPassword')}
             value={repeat}

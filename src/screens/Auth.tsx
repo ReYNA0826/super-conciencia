@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useLang } from '../i18n/LanguageContext';
+import PasswordInput from '../components/PasswordInput';
 import { sendPasswordReset, signInWithPassword, signUpWithPassword } from '../lib/auth';
 
 type Props = {
@@ -73,8 +74,8 @@ export default function Auth({ linkExpired = false, onAuthed, onGuest }: Props) 
           style={input}
         />
         {mode !== 'forgot' && (
-          <input
-            type="password"
+          <PasswordInput
+            key={mode}
             autoComplete={mode === 'in' ? 'current-password' : 'new-password'}
             placeholder={t('password')}
             value={password}

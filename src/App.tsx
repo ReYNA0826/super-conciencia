@@ -136,7 +136,7 @@ export default function App() {
   const doSignOut = async () => {
     await signOut();
     setUser(null);
-    setScreen('onboarding');
+    setScreen('auth');
   };
 
   return (
@@ -223,6 +223,7 @@ export default function App() {
             canInvite={canInvite}
             onInvitesChanged={refreshInvites}
             onSignOut={doSignOut}
+            onSignIn={() => setScreen('auth')}
             onDeleted={() => { setUser(null); setCompleted([]); setScreen('onboarding'); }}
           />
         )}

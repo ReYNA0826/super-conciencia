@@ -24,11 +24,13 @@ type Props = {
   canInvite: boolean;
   onInvitesChanged: () => void;
   onSignOut: () => void;
+  /** Invitado: lleva a la pantalla para entrar o crear cuenta. */
+  onSignIn: () => void;
   onDeleted: () => void;
 };
 
 export default function Profile({
-  completed, unlocked, user, invites, canInvite, onInvitesChanged, onSignOut, onDeleted,
+  completed, unlocked, user, invites, canInvite, onInvitesChanged, onSignOut, onSignIn, onDeleted,
 }: Props) {
   const { lang, setLang, t } = useLang();
   const billing = useBilling();
@@ -88,6 +90,13 @@ export default function Profile({
 
       {user?.email && (
         <p style={{ fontSize: 12.5, opacity: 0.8, marginTop: -6 }}>{user.email}</p>
+      )}
+
+      {!user && (
+        <section className="sc-panel" style={{ padding: 18, width: '100%', maxWidth: 420, marginBottom: 14, textAlign: 'center' }}>
+          <p style={{ ...hint, marginTop: 0, marginBottom: 12 }}>{t('signInHint')}</p>
+          <button className="sc-btn" style={{ padding: '10px 22px' }} onClick={onSignIn}>{t('signIn')}</button>
+        </section>
       )}
 
       <section className="sc-panel" style={{ padding: 18, width: '100%', maxWidth: 420 }}>
@@ -192,9 +201,13 @@ export default function Profile({
       </section>
 
       <div style={{ display: 'flex', gap: 12, marginTop: 22 }}>
-        {user && (
+        {user ? (
           <button className="sc-btn" onClick={onSignOut} style={{ background: 'rgba(60,30,80,0.5)' }}>
             {t('signOut')}
+          </button>
+        ) : (
+          <button className="sc-btn" onClick={onSignIn}>
+            {t('signIn')}
           </button>
         )}
       </div>
