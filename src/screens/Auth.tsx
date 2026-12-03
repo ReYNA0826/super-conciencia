@@ -14,7 +14,7 @@ type Props = {
 type Mode = 'in' | 'up' | 'forgot';
 
 export default function Auth({ linkExpired = false, onAuthed, onGuest }: Props) {
-  const { t } = useLang();
+  const { lang, setLang, t } = useLang();
   const [mode, setMode] = useState<Mode>('in');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -54,6 +54,13 @@ export default function Auth({ linkExpired = false, onAuthed, onGuest }: Props) 
 
   return (
     <div style={{ position: 'relative', height: '100%' }}>
+    <div className="sc-lang" role="group" aria-label="Idioma / Language">
+      {(['es', 'en'] as const).map((l) => (
+        <button key={l} type="button" aria-pressed={lang === l} onClick={() => setLang(l)}>
+          {l.toUpperCase()}
+        </button>
+      ))}
+    </div>
     <div className="sc-sheet">
       <h1 style={{ fontSize: 20, letterSpacing: '0.12em', color: 'var(--gold)', margin: 0 }}>
         {mode === 'forgot' ? t('resetTitle') : t('welcome')}

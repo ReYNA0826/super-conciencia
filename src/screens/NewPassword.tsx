@@ -8,7 +8,7 @@ import PasswordInput from '../components/PasswordInput';
  * que abre la app ya con sesión; solo falta que la persona escriba su contraseña nueva.
  */
 export default function NewPassword({ onDone }: { onDone: () => void }) {
-  const { t } = useLang();
+  const { lang, setLang, t } = useLang();
   const [password, setPassword] = useState('');
   const [repeat, setRepeat] = useState('');
   const [busy, setBusy] = useState(false);
@@ -29,6 +29,13 @@ export default function NewPassword({ onDone }: { onDone: () => void }) {
 
   return (
     <div style={{ position: 'relative', height: '100%' }}>
+      <div className="sc-lang" role="group" aria-label="Idioma / Language">
+        {(['es', 'en'] as const).map((l) => (
+          <button key={l} type="button" aria-pressed={lang === l} onClick={() => setLang(l)}>
+            {l.toUpperCase()}
+          </button>
+        ))}
+      </div>
       <div className="sc-sheet">
         <h1 style={{ fontSize: 20, letterSpacing: '0.12em', color: 'var(--gold)', margin: 0 }}>
           {t('newPasswordTitle')}
